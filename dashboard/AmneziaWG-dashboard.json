@@ -21,226 +21,78 @@
       }
     ]
   },
-  "description": "Metrics for AmneziaWG VPN",
-  "editable": true,
+  "description": "Per-peer AmneziaWG monitoring. RX is client upload; TX is client download. Online is a handshake-age estimate. Traffic is an estimate over retained samples, not billing. Counter identities use interface/public key; names are joined from metadata after rate/increase. Removed peers remain in period totals; unavailable names fall back to a public-key prefix.",
+  "editable": false,
   "fiscalYearStartMonth": 0,
   "graphTooltip": 0,
-  "id": 10,
+  "id": null,
   "links": [],
   "liveNow": true,
   "panels": [
     {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 0
-      },
-      "id": 39,
-      "panels": [],
-      "title": "Current time range",
-      "type": "row"
-    },
-    {
+      "id": 1,
+      "title": "Collection healthy",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "${datasource}"
       },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Requires a successful snapshot less than 90 seconds old. No data means monitoring is unavailable.",
       "fieldConfig": {
         "defaults": {
+          "unit": "none",
+          "min": 0,
           "color": {
-            "mode": "thresholds"
+            "mode": "palette-classic"
           },
-          "displayName": "${__from:date:YYYY-MM}",
-          "fieldMinMax": false,
-          "mappings": [],
-          "max": 2299023255552,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "FAILED / STALE",
+                  "color": "red"
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
+          ],
           "thresholds": {
             "mode": "absolute",
             "steps": [
-              {
-                "color": "green",
-                "value": null
-              },
-              {
-                "color": "#EAB839",
-                "value": 1800000000000
-              },
               {
                 "color": "red",
-                "value": 2199023255552
-              }
-            ]
-          },
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 4,
-        "x": 0,
-        "y": 1
-      },
-      "id": 40,
-      "options": {
-        "minVizHeight": 44,
-        "minVizWidth": 75,
-        "orientation": "auto",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showThresholdLabels": false,
-        "showThresholdMarkers": true,
-        "sizing": "manual"
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "sum(delta(awg_sent_bytes[$__range]))",
-          "legendFormat": "__auto",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "timeFrom": "now/M",
-      "title": "Traffic Summary",
-      "type": "gauge"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "grafanacloud-prom"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "fieldMinMax": false,
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
+                "value": null
+              },
               {
                 "color": "green",
-                "value": null
+                "value": 1
               }
             ]
-          },
-          "unit": "decbytes"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 8,
-        "w": 16,
-        "x": 4,
-        "y": 1
-      },
-      "id": 36,
-      "options": {
-        "displayMode": "basic",
-        "legend": {
-          "calcs": [],
-          "displayMode": "table",
-          "placement": "right",
-          "showLegend": false
-        },
-        "maxVizHeight": 300,
-        "minVizHeight": 16,
-        "minVizWidth": 86,
-        "namePlacement": "auto",
-        "orientation": "vertical",
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "showUnfilled": false,
-        "sizing": "auto",
-        "text": {
-          "titleSize": 12
-        },
-        "valueMode": "color"
-      },
-      "pluginVersion": "11.5.0-81082",
       "targets": [
         {
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "sum by (client) (\n  label_replace(delta(awg_sent_bytes[$__range]), \"client\", \"$1\", \"client_name\", \"^([^_]+).*\") != 0\n)",
+          "refId": "A",
+          "expr": "min(awg_status{instance=~\"$instance\"} * (time() - awg_last_success_timestamp_seconds{instance=~\"$instance\"} < bool 90))",
+          "legendFormat": "",
           "format": "time_series",
-          "hide": false,
-          "instant": false,
-          "legendFormat": "{{client}}",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "expr": "delta(awg_sent_bytes[$__range]) != 0",
-          "hide": true,
-          "instant": false,
-          "legendFormat": "{{client_name}}",
-          "range": true,
-          "refId": "B"
+          "instant": true,
+          "range": false
         }
       ],
-      "title": "Clients traffic",
-      "type": "bargauge"
-    },
-    {
-      "datasource": {
-        "type": "prometheus",
-        "uid": "grafanacloud-prom"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "palette-classic"
-          },
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          },
-          "mappings": [],
-          "unit": "decbytes"
-        },
-        "overrides": []
-      },
-      "gridPos": {
-        "h": 8,
-        "w": 4,
-        "x": 20,
-        "y": 1
-      },
-      "id": 33,
       "options": {
-        "displayLabels": [
-          "percent"
-        ],
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "pieType": "donut",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -248,63 +100,48 @@
           "fields": "",
           "values": false
         },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "sum by (client) (\n  label_replace(delta(awg_sent_bytes[$__range]), \"client\", \"$1\", \"client_name\", \"^([^_]+).*\") != 0\n)",
-          "legendFormat": "{{client}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Clients traffic",
-      "type": "piechart"
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
     },
     {
+      "id": 2,
+      "title": "Configured peers",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
       },
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
+          "min": 0,
           "color": {
-            "mode": "continuous-GrYlRd"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "s"
+            "mode": "palette-classic"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 0,
-        "y": 9
-      },
-      "id": 32,
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}) or vector(0)",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
       "options": {
-        "colorMode": "background",
-        "graphMode": "none",
-        "justifyMode": "center",
-        "orientation": "auto",
-        "percentChangeColorMode": "inverted",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -312,200 +149,474 @@
           "fields": "",
           "values": false
         },
-        "showPercentChange": false,
-        "text": {
-          "titleSize": 18,
-          "valueSize": 18
-        },
         "textMode": "auto",
-        "wideLayout": true
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "time() - awg_latest_handshake_seconds < 2592000",
-          "format": "time_series",
-          "instant": false,
-          "interval": "",
-          "legendFormat": "{{client_name}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Latest Handshakes",
-      "type": "stat"
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
     },
     {
+      "id": 3,
+      "title": "Recent handshakes",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "${datasource}"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Estimate of recently active profiles. A recent handshake does not prove end-to-end tunnel health.",
       "fieldConfig": {
         "defaults": {
+          "unit": "short",
+          "min": 0,
           "color": {
             "mode": "palette-classic"
-          },
-          "custom": {
-            "axisBorderShow": false,
-            "axisCenteredZero": false,
-            "axisColorMode": "text",
-            "axisLabel": "",
-            "axisPlacement": "auto",
-            "barAlignment": -1,
-            "barWidthFactor": 0.6,
-            "drawStyle": "line",
-            "fillOpacity": 38,
-            "gradientMode": "none",
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            },
-            "insertNulls": false,
-            "lineInterpolation": "smooth",
-            "lineWidth": 1,
-            "pointSize": 5,
-            "scaleDistribution": {
-              "type": "linear"
-            },
-            "showPoints": "never",
-            "spanNulls": false,
-            "stacking": {
-              "group": "A",
-              "mode": "none"
-            },
-            "thresholdsStyle": {
-              "mode": "off"
-            }
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "decbytes"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 9,
-        "w": 12,
-        "x": 12,
-        "y": 9
-      },
-      "id": 28,
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count((awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"} > 0) and (time() - awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"} < $online_window)) or vector(0)",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
       "options": {
-        "legend": {
+        "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
-          "displayMode": "list",
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 4,
+      "title": "Traffic in selected period",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "description": "Upload plus download. Counter resets are handled by increase(); gaps and retention limit accuracy.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range]) + increase(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range])) or vector(0)",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 5,
+      "title": "Client download",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bps",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, interface, peer, client_name) (((rate(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__rate_interval])) * on (instance, interface, peer) group_left (client_name) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}) or label_replace((rate(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__rate_interval])) unless on (instance, interface, peer) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}, \"client_name\", \"$1\", \"peer\", \"(.{8}).*\")) * 8",
+          "legendFormat": "{{instance}} / {{client_name}}",
+          "format": "time_series",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
           "placement": "bottom",
-          "showLegend": false
+          "calcs": [
+            "lastNotNull"
+          ]
         },
         "tooltip": {
-          "hideZeros": false,
           "mode": "multi",
           "sort": "desc"
         }
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "rate(awg_sent_bytes[$__rate_interval]) != 0",
-          "instant": false,
-          "legendFormat": "Received {{client_name}}",
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "-rate(awg_received_bytes[$__rate_interval]) != 0",
-          "format": "time_series",
-          "hide": false,
-          "instant": false,
-          "legendFormat": "Sent {{client_name}}",
-          "range": true,
-          "refId": "B"
-        }
-      ],
-      "title": "Received/Send Bytes",
-      "type": "timeseries"
+      }
     },
     {
-      "collapsed": false,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 18
-      },
-      "id": 38,
-      "panels": [],
-      "title": "All the time",
-      "type": "row"
-    },
-    {
+      "id": 6,
+      "title": "Client upload",
+      "type": "timeseries",
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "${datasource}"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "description": "",
       "fieldConfig": {
         "defaults": {
+          "unit": "bps",
+          "min": 0,
           "color": {
             "mode": "palette-classic"
-          },
-          "custom": {
-            "hideFrom": {
-              "legend": false,
-              "tooltip": false,
-              "viz": false
-            }
-          },
-          "mappings": [],
-          "unit": "decbytes"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 8,
-        "w": 4,
-        "x": 0,
-        "y": 19
-      },
-      "id": 37,
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (instance, interface, peer, client_name) (((rate(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__rate_interval])) * on (instance, interface, peer) group_left (client_name) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}) or label_replace((rate(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__rate_interval])) unless on (instance, interface, peer) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}, \"client_name\", \"$1\", \"peer\", \"(.{8}).*\")) * 8",
+          "legendFormat": "{{instance}} / {{client_name}}",
+          "format": "time_series",
+          "instant": false,
+          "range": true
+        }
+      ],
       "options": {
-        "displayLabels": [
-          "percent"
-        ],
         "legend": {
-          "displayMode": "list",
+          "displayMode": "table",
           "placement": "bottom",
-          "showLegend": false
+          "calcs": [
+            "lastNotNull"
+          ]
         },
-        "pieType": "donut",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "title": "Clients — last handshake and VPN address",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 24,
+        "h": 8
+      },
+      "description": "Last successful handshake; Never means no successful handshake. Address is the peer AllowedIPs.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dateTimeFromNow",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Never"
+                }
+              }
+            }
+          ]
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Server"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Interface"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Client"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "VPN address"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "string"
+              },
+              {
+                "id": "mappings",
+                "value": []
+              }
+            ]
+          }
+        ]
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"} * 1000) * on (instance, interface, peer) group_left (client_name, allowed_ips) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}",
+          "legendFormat": "",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "__name__": true,
+              "job": true,
+              "peer": true
+            },
+            "indexByName": {
+              "instance": 0,
+              "interface": 1,
+              "client_name": 2,
+              "allowed_ips": 3,
+              "Value": 4
+            },
+            "renameByName": {
+              "instance": "Server",
+              "interface": "Interface",
+              "client_name": "Client",
+              "allowed_ips": "VPN address",
+              "Value": "Last handshake"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "title": "Top clients — traffic in selected period",
+      "type": "bargauge",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(10, sum by (instance, interface, peer, client_name) (((increase(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range]) + increase(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range])) * on (instance, interface, peer) group_left (client_name) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}) or label_replace((increase(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range]) + increase(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range])) unless on (instance, interface, peer) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}, \"client_name\", \"$1\", \"peer\", \"(.{8}).*\")))",
+          "legendFormat": "{{instance}} / {{client_name}}",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Time since last handshake",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(((time() - awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}) and (awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"} > 0)) * on (instance, interface, peer) group_left (client_name) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}) or label_replace(((time() - awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}) and (awg_latest_handshake_seconds{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"} > 0)) unless on (instance, interface, peer) awg_peer_info{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\",client_name!=\"unidentified\"}, \"client_name\", \"$1\", \"peer\", \"(.{8}).*\")",
+          "legendFormat": "{{instance}} / {{client_name}}",
+          "format": "time_series",
+          "instant": false,
+          "range": true
+        }
+      ],
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "title": "Download in selected period",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 8,
+        "h": 4
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(awg_sent_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range])) or vector(0)",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
@@ -513,198 +624,356 @@
           "fields": "",
           "values": false
         },
-        "tooltip": {
-          "hideZeros": false,
-          "mode": "single",
-          "sort": "none"
-        }
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "editorMode": "code",
-          "expr": "last_over_time(awg_received_bytes[$__interval])",
-          "legendFormat": "{{client_name}}",
-          "range": true,
-          "refId": "A"
-        }
-      ],
-      "title": "Clients Summary Traffic",
-      "type": "piechart"
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
     },
     {
+      "id": 11,
+      "title": "Upload in selected period",
+      "type": "stat",
       "datasource": {
         "type": "prometheus",
-        "uid": "grafanacloud-prom"
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 28,
+        "w": 8,
+        "h": 4
       },
       "description": "",
       "fieldConfig": {
         "defaults": {
+          "unit": "bytes",
+          "min": 0,
           "color": {
             "mode": "palette-classic"
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "unit": "decbytes"
+          }
         },
         "overrides": []
       },
-      "gridPos": {
-        "h": 8,
-        "w": 20,
-        "x": 4,
-        "y": 19
-      },
-      "id": 30,
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(awg_received_bytes_total{instance=~\"$instance\",interface=~\"$interface\",peer=~\"$peer\"}[$__range])) or vector(0)",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
       "options": {
-        "displayMode": "basic",
-        "legend": {
-          "calcs": [],
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": false
-        },
-        "maxVizHeight": 300,
-        "minVizHeight": 10,
-        "minVizWidth": 0,
-        "namePlacement": "auto",
-        "orientation": "vertical",
         "reduceOptions": {
           "calcs": [
             "lastNotNull"
           ],
           "fields": "",
-          "values": true
+          "values": false
         },
-        "showUnfilled": false,
-        "sizing": "auto",
-        "valueMode": "color"
-      },
-      "pluginVersion": "11.5.0-81082",
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "grafanacloud-prom"
-          },
-          "editorMode": "code",
-          "exemplar": false,
-          "expr": "last_over_time(awg_sent_bytes[$__interval]) != 0",
-          "format": "time_series",
-          "hide": false,
-          "instant": true,
-          "interval": "",
-          "legendFormat": "{{client_name}}",
-          "range": false,
-          "refId": "A"
-        }
-      ],
-      "title": "Clients Summary Traffic",
-      "type": "bargauge"
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
     },
     {
-      "collapsed": true,
-      "gridPos": {
-        "h": 1,
-        "w": 24,
-        "x": 0,
-        "y": 27
+      "id": 12,
+      "title": "Snapshot age",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
       },
-      "id": 35,
-      "panels": [
+      "gridPos": {
+        "x": 16,
+        "y": 28,
+        "w": 8,
+        "h": 4
+      },
+      "description": "",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
         {
-          "datasource": {
-            "uid": "grafanacloud-prom"
-          },
-          "fieldConfig": {
-            "defaults": {
-              "color": {
-                "fixedColor": "red",
-                "mode": "fixed"
-              },
-              "mappings": [],
-              "thresholds": {
-                "mode": "absolute",
-                "steps": [
-                  {
-                    "color": "green",
-                    "value": null
-                  },
-                  {
-                    "color": "red",
-                    "value": 80
-                  }
-                ]
-              }
-            },
-            "overrides": []
-          },
-          "gridPos": {
-            "h": 8,
-            "w": 24,
-            "x": 0,
-            "y": 28
-          },
-          "id": 34,
-          "options": {
-            "colorMode": "none",
-            "graphMode": "none",
-            "justifyMode": "center",
-            "orientation": "auto",
-            "percentChangeColorMode": "standard",
-            "reduceOptions": {
-              "calcs": [
-                "lastNotNull"
-              ],
-              "fields": "",
-              "values": false
-            },
-            "showPercentChange": false,
-            "textMode": "name",
-            "wideLayout": true
-          },
-          "pluginVersion": "11.5.0-80683",
-          "targets": [
-            {
-              "editorMode": "code",
-              "expr": "last_over_time(awg_received_bytes[$__interval]) == 0",
-              "legendFormat": "{{client_name}}",
-              "range": true,
-              "refId": "A"
-            }
-          ],
-          "title": "Inactive Users",
-          "transparent": true,
-          "type": "stat"
+          "refId": "A",
+          "expr": "max(time() - awg_last_success_timestamp_seconds{instance=~\"$instance\"})",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
         }
       ],
-      "title": "Hidden",
-      "type": "row"
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 13,
+      "title": "Peer names available",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 8,
+        "h": 4
+      },
+      "description": "A failed name source leaves counters available by public key.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "min": 0,
+          "color": {
+            "mode": "palette-classic"
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "NAMES UNAVAILABLE",
+                  "color": "orange"
+                },
+                "1": {
+                  "text": "OK",
+                  "color": "green"
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "orange",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "min(awg_names_status{instance=~\"$instance\"})",
+          "legendFormat": "",
+          "format": "time_series",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto"
+      }
+    },
+    {
+      "id": 14,
+      "title": "Current collection errors",
+      "type": "table",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 32,
+        "w": 16,
+        "h": 6
+      },
+      "description": "Bounded diagnostic codes; raw command output and configuration are never included.",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none"
+        },
+        "overrides": []
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (instance, reason) ((awg_collection_error{instance=~\"$instance\"} == 1) or (awg_names_error{instance=~\"$instance\"} == 1))",
+          "legendFormat": "",
+          "format": "table",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm",
+        "footer": {
+          "show": false
+        }
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true,
+              "Value": true
+            },
+            "renameByName": {
+              "instance": "Server",
+              "reason": "Reason"
+            }
+          }
+        }
+      ]
     }
   ],
   "preload": false,
-  "refresh": "",
-  "schemaVersion": 40,
-  "tags": [],
+  "refresh": "30s",
+  "schemaVersion": 39,
+  "tags": [
+    "vpn",
+    "amneziawg"
+  ],
   "templating": {
-    "list": []
+    "list": [
+      {
+        "name": "datasource",
+        "label": "Datasource",
+        "type": "datasource",
+        "query": "prometheus",
+        "current": {
+          "text": "VictoriaMetrics",
+          "value": "victoriametrics"
+        },
+        "refresh": 1,
+        "options": []
+      },
+      {
+        "name": "instance",
+        "label": "Instance",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "query": "label_values(awg_status, instance)",
+          "refId": "instance"
+        },
+        "definition": "label_values(awg_status, instance)",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      },
+      {
+        "name": "interface",
+        "label": "Interface",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "query": "label_values(awg_peer_info{instance=~\"$instance\"}, interface)",
+          "refId": "interface"
+        },
+        "definition": "label_values(awg_peer_info{instance=~\"$instance\"}, interface)",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1
+      },
+      {
+        "name": "peer",
+        "label": "Client",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${datasource}"
+        },
+        "query": {
+          "query": "query_result(awg_peer_info{instance=~\"$instance\",interface=~\"$interface\"})",
+          "refId": "peer"
+        },
+        "definition": "query_result(awg_peer_info{instance=~\"$instance\",interface=~\"$interface\"})",
+        "refresh": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "options": [],
+        "sort": 1,
+        "regex": "/client_name=\"(?<text>(?:\\\\.|[^\"\\\\])*)\"|peer=\"(?<value>[^\"]+)\"/g"
+      },
+      {
+        "name": "online_window",
+        "label": "Online window (seconds)",
+        "type": "textbox",
+        "current": {
+          "text": "180",
+          "value": "180"
+        },
+        "options": []
+      }
+    ]
   },
   "time": {
-    "from": "now-12h",
+    "from": "now-24h",
     "to": "now"
   },
   "timepicker": {},
   "timezone": "",
-  "title": "AmneziaWG",
-  "uid": "CJRCJWNVk",
-  "version": 31,
+  "title": "AmneziaWG — clients and traffic",
+  "uid": "amneziawg",
+  "version": 2,
   "weekStart": ""
 }

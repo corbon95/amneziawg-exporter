@@ -1,2 +1,4 @@
 amneziawg-exporter
 *.deb
+.venv/
+__pycache__/
