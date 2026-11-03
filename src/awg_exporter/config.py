@@ -37,8 +37,11 @@ class Config:
     config_file: str = ''
     clients_table_enabled: bool = False
     clients_table_file: str = './clientsTable1'
+    metrics_prefix: str = 'awg'
 
     def __post_init__(self):
+        if self.metrics_prefix not in ('awg', 'wireguard'):
+            raise ConfigError('AWG_EXPORTER_METRICS_PREFIX: expected awg or wireguard')
         if not isinstance(self.binary, str) or not self.binary or any(c in self.binary for c in '\0\r\n'):
             raise ConfigError('AWG_EXPORTER_BINARY: expected an executable path')
         if not isinstance(self.interface, str) or not INTERFACE.fullmatch(self.interface):
@@ -110,4 +113,5 @@ def load_config(envfile: str | None = None) -> Config:
         config_file=read('AWG_EXPORTER_CONFIG_FILE', ''),
         clients_table_enabled=read('AWG_EXPORTER_CLIENTS_TABLE_ENABLED', False, as_bool),
         clients_table_file=read('AWG_EXPORTER_CLIENTS_TABLE_FILE', './clientsTable1'),
+        metrics_prefix=read('AWG_EXPORTER_METRICS_PREFIX', 'awg'),
     )

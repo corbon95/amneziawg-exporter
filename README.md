@@ -1,7 +1,8 @@
-# AmneziaWG exporter
+# WireGuard / AmneziaWG exporter
 
 Fork of [shipilovds/amneziawg-exporter](https://github.com/shipilovds/amneziawg-exporter),
-GPL-3.0 (see [LICENSE](LICENSE)). Reads the state of an existing AWG server; it never
+GPL-3.0 (see [LICENSE](LICENSE)). Reads the state of an existing WireGuard or
+AmneziaWG server; it never
 configures peers, changes keys, or restarts the VPN.
 
 ## Code structure
@@ -24,7 +25,7 @@ code locations without printing raw exception text, source lines or local data.
 
 ## Host installation
 
-Use the `amnezia_wg_exporter` role in the infrastructure repository. It copies
+Use the `vpn_exporter` role in the infrastructure repository. It copies
 this working tree's source package and license into a release directory named
 by their combined SHA256, then points systemd to that complete release.
 It installs distribution Python packages and runs a oneshot every 15 seconds.
@@ -53,6 +54,7 @@ installing manually; copying only the entry point is insufficient.
 | --- | --- | --- |
 | `AWG_EXPORTER_OPS_MODE` | `http` | `http`, `metricsfile`, or `oneshot` |
 | `AWG_EXPORTER_BINARY` | `awg` | Trusted executable path, without command arguments |
+| `AWG_EXPORTER_METRICS_PREFIX` | `awg` | `awg` or `wireguard`; independent of the executable path |
 | `AWG_EXPORTER_INTERFACE` | `all` | Exact interface name, or `all` |
 | `AWG_EXPORTER_CONFIG_FILE` | empty | Resolve names from friendly_name comments and peer PublicKey fields |
 | `AWG_EXPORTER_COMMAND_TIMEOUT` | `10` | Command timeout in seconds |
@@ -74,6 +76,22 @@ every successful data collection; unknown keys use `unidentified`. Inline config
 comments and friendly_name comments before/after PublicKey are supported.
 The names source represents one server configuration or public-key name table.
 
+For ordinary WireGuard, set the binary, interface, config and namespace explicitly:
+
+```dotenv
+AWG_EXPORTER_OPS_MODE=oneshot
+AWG_EXPORTER_BINARY=/usr/bin/wg
+AWG_EXPORTER_INTERFACE=wg-server
+AWG_EXPORTER_CONFIG_FILE=/etc/wireguard/wg-server.conf
+AWG_EXPORTER_METRICS_PREFIX=wireguard
+AWG_EXPORTER_METRICS_FILE=/var/lib/node_exporter/textfile_collector/wireguard.prom
+```
+
+The historical `AWG_EXPORTER_*` configuration names apply to both protocols.
+Names are read from `# friendly_name = ...` inside `[Peer]`; a duplicate comment
+before the section is not required. The ordinary WireGuard dump and extended
+AmneziaWG dump use the same peer parser.
+
 ## Metrics and identity
 
 Counter and handshake labels are **`interface`, `peer` (public key)**.
@@ -93,6 +111,14 @@ gauge aliases remain for compatibility and should not be used for new queries.
 | `awg_collection_error` | Current data failure, bounded `reason` label; `none=0` on success |
 | `awg_names_error` | Current name-source failure, bounded `reason` label; `none=0` on success |
 | `awg_received_bytes`, `awg_sent_bytes` | Legacy named gauge aliases |
+
+With `AWG_EXPORTER_METRICS_PREFIX=wireguard`, the same counters, handshakes,
+metadata and health metrics use `wireguard_` instead of `awg_`. Legacy gauge
+aliases are emitted only in the default `awg` namespace. Timestamp restoration
+also reads only the configured namespace. Use a separate output file and one
+writer for each protocol. This is not a drop-in replacement for MindFlavor's
+label schema: the new counters use `peer`, metadata uses `client_name`, and
+queries must be migrated explicitly.
 
 All/interface layouts are explicit: selected-interface output starts with one
 header, followed by eight-field peer rows. All-interface output has an interface

@@ -22,7 +22,7 @@ class Exporter:
         self.config = config
         self.reader = AwgReader(config)
         self.names = NameResolver(config)
-        self.collector = MetricsCollector()
+        self.collector = MetricsCollector(config.metrics_prefix)
         self.registry = CollectorRegistry()
         self.registry.register(self.collector)
 
@@ -30,7 +30,7 @@ class Exporter:
         try:
             peers = self.reader.collect()
         except CollectionError as error:
-            LOG.error('AWG collection failed: %s', error)
+            LOG.error('VPN collection failed: %s', error)
             self.collector.publish(Snapshot(last_success=self.collector.snapshot.last_success, data_error=error.code))
             return False
         try:
@@ -59,7 +59,7 @@ class Exporter:
             with open(self.config.metrics_file, encoding='utf-8') as stream:
                 for line in stream:
                     fields = line.split()
-                    if not fields or fields[0] != 'awg_last_success_timestamp_seconds':
+                    if not fields or fields[0] != f'{self.config.metrics_prefix}_last_success_timestamp_seconds':
                         continue
                     if len(fields) != 2:
                         raise ValueError
@@ -91,7 +91,7 @@ class Exporter:
 
 def main() -> int:
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(levelname)s %(message)s')
-    parser = argparse.ArgumentParser(description='Read-only AmneziaWG Prometheus exporter')
+    parser = argparse.ArgumentParser(description='Read-only WireGuard / AmneziaWG Prometheus exporter')
     parser.add_argument('--envfile', help='Path to config.env')
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))

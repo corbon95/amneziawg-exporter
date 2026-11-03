@@ -56,6 +56,17 @@ class ConfigTests(unittest.TestCase):
         with self.assertRaises(FrozenInstanceError):
             Config().timeout = 5
 
+    def test_wireguard_selection_is_explicit_and_defaults_stay_awg(self):
+        self.assertEqual(Config().metrics_prefix, 'awg')
+        with patch.dict(os.environ, {'AWG_EXPORTER_BINARY': '/usr/bin/wg',
+                                    'AWG_EXPORTER_INTERFACE': 'wg-server',
+                                    'AWG_EXPORTER_METRICS_PREFIX': 'wireguard'}, clear=True):
+            config = load_config()
+        self.assertEqual(config.command, ('/usr/bin/wg', 'show', 'wg-server', 'dump'))
+        self.assertEqual(config.metrics_prefix, 'wireguard')
+        with self.assertRaises(ConfigError):
+            Config(metrics_prefix='other')
+
     def test_environment_is_typed_and_false_is_false(self):
         with patch.dict(os.environ, {'AWG_EXPORTER_CLIENTS_TABLE_ENABLED': 'false',
                                     'AWG_EXPORTER_COMMAND_TIMEOUT': '4'}, clear=True):
@@ -230,6 +241,19 @@ class MetricsTests(unittest.TestCase):
         text = self.render(sample('phone "quoted" \\ name\nline'))
         self.assertEqual(samples(text, 'awg_peer_info')[0].labels['client_name'], 'phone "quoted" \\ name\nline')
 
+    def test_protocol_namespaces_are_independent_with_the_same_identity_contract(self):
+        for prefix in ('awg', 'wireguard'):
+            subject = Exporter(Config(metrics_prefix=prefix))
+            subject.collector.publish(sample())
+            text = generate_latest(subject.registry).decode()
+            self.assertIn(f'# TYPE {prefix}_received_bytes_total counter', text)
+            self.assertEqual(samples(text, f'{prefix}_received_bytes_total')[0].value, 12345)
+            self.assertEqual(samples(text, f'{prefix}_peer_info')[0].labels['client_name'], 'phone')
+            other = 'awg' if prefix == 'wireguard' else 'wireguard'
+            self.assertFalse(any(row.name.startswith(other + '_')
+                                 for family in text_string_to_metric_families(text) for row in family.samples))
+            self.assertEqual(set(samples(text, f'{prefix}_sent_bytes_total')[0].labels), {'interface', 'peer'})
+
 
 class ApplicationTests(unittest.TestCase):
     def setUp(self):
@@ -367,6 +391,42 @@ class ApplicationTests(unittest.TestCase):
             with self.assertRaises(CollectionError) as caught:
                 self.subject.write_metrics()
         self.assertEqual(str(caught.exception), 'textfile_write')
+
+    def test_wireguard_cli_names_and_failed_oneshot_restore_own_timestamp(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            binary, config, env, output = (root / name for name in ('wg', 'wg-server.conf', 'env', 'wireguard.prom'))
+            binary.write_text('#!' + sys.executable + '\nimport sys\n'
+                              'assert sys.argv[1:] == ["show", "wg-server", "dump"]\n'
+                              'print(' + repr(header(None, extended=False) + '\n' + peer(None)) + ')\n')
+            binary.chmod(0o755)
+            # Current WireGuard template: the only name comment is inside [Peer].
+            config.write_text(f'[Interface]\nPrivateKey={SECRET}\n\n[Peer]\n'
+                              f'# friendly_name = phone\nPublicKey={KEY}\nAllowedIPs=10.66.66.2/32\n')
+            env.write_text(f'AWG_EXPORTER_OPS_MODE=oneshot\nAWG_EXPORTER_BINARY={binary}\n'
+                           f'AWG_EXPORTER_INTERFACE=wg-server\nAWG_EXPORTER_CONFIG_FILE={config}\n'
+                           f'AWG_EXPORTER_METRICS_PREFIX=wireguard\nAWG_EXPORTER_METRICS_FILE={output}\n')
+            environment = {key: value for key, value in os.environ.items()
+                           if not key.startswith(('AWG_EXPORTER_', 'PYTHONPATH'))}
+            command = [sys.executable, str(SRC / 'exporter.py'), '--envfile', str(env)]
+            result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=5)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            text = output.read_text()
+            self.assertEqual(samples(text, 'wireguard_peer_info')[0].labels['client_name'], 'phone')
+            self.assertEqual(samples(text, 'wireguard_names_status')[0].value, 1)
+            self.assertEqual(samples(text, 'wireguard_received_bytes_total')[0].value, 12345)
+            timestamp = samples(text, 'wireguard_last_success_timestamp_seconds')[0].value
+            self.assertGreater(timestamp, 0)
+            self.assertNotIn('awg_', text)
+            binary.write_text('#!' + sys.executable + '\nimport sys\nsys.exit(2)\n')
+            for _ in range(2):
+                result = subprocess.run(command, env=environment, capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 1, result.stderr)
+                text = output.read_text()
+                self.assertEqual(samples(text, 'wireguard_status')[0].value, 0)
+                self.assertFalse(samples(text, 'wireguard_received_bytes_total'))
+                self.assertEqual(samples(text, 'wireguard_last_success_timestamp_seconds')[0].value, timestamp)
+                self.assertNotIn(SECRET, text + result.stdout + result.stderr)
 
     def test_continuous_http_and_file_modes_collect_once_per_interval(self):
         for mode in ('http', 'metricsfile'):
